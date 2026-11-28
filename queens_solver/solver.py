@@ -107,6 +107,30 @@ class QueensPuzzle:
         return sorted(placed) if search() else None
 
     # ------------------------------------------------------------------
+    def count_solutions(self, limit: int = 2) -> int:
+        """Number of solutions, stopping at `limit`. Official puzzles have 1."""
+        n = self.n
+        found = 0
+        cols, regs, prev = set(), set(), [None]
+
+        def rec(r: int, last_c) -> None:
+            nonlocal found
+            if found >= limit:
+                return
+            if r == n:
+                found += 1
+                return
+            for c in range(n):
+                k = self.regions[r][c]
+                if c in cols or k in regs or (last_c is not None and abs(c - last_c) <= 1):
+                    continue
+                cols.add(c); regs.add(k)
+                rec(r + 1, c)
+                cols.discard(c); regs.discard(k)
+
+        rec(0, None)
+        return found
+
     def is_valid_solution(self, queens: Sequence[Cell]) -> bool:
         n = self.n
         if len(queens) != n:

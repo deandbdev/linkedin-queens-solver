@@ -80,6 +80,18 @@ def random_regions(n: int, seed: int = 0) -> Tuple[List[List[int]], List[Tuple[i
     return grid, queens
 
 
+def unique_regions(n: int, seed: int = 0, tries: int = 4000):
+    """Like random_regions but only returns puzzles with exactly one solution,
+    as on LinkedIn. Returns None if none found within `tries`."""
+    from .solver import QueensPuzzle
+
+    for t in range(tries):
+        g, q = random_regions(n, seed * 100003 + t)
+        if QueensPuzzle(g).count_solutions(2) == 1:
+            return g, q
+    return None
+
+
 def render(
     regions: List[List[int]],
     cell: int = 50,

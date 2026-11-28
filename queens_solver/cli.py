@@ -62,6 +62,10 @@ def solve_screenshot(args) -> int:
         print(puzzle.to_ascii())
         return 3
     print(puzzle.to_ascii(queens))
+    if puzzle.count_solutions(2) > 1:
+        print("[!] This board has more than one solution - probably a mis-read region.")
+    if args.explain:
+        return explain_screenshot(args, img, board, reg)
     print(
         f"detect {1000*(t1-t0):.0f} ms | regions {1000*(t2-t1):.0f} ms | "
         f"solve {1000*(t3-t2):.1f} ms ({puzzle.stats.nodes} nodes, {puzzle.stats.backtracks} backtracks)"
@@ -79,6 +83,31 @@ def solve_screenshot(args) -> int:
     return 0
 
 
+def explain_screenshot(args, img, board, reg) -> int:
+    from .carousel import build
+    from .explain import RULE_TITLES, Explainer, colour_names
+
+    names = colour_names(reg.centroids, args.lang)
+    ex = Explainer(reg.regions, names, args.lang)
+    steps = ex.steps()
+    stem = Path(args.image).with_suffix("").as_posix() if args.image else "clipboard"
+    out_dir = Path(args.out or f"{stem}_explain")
+    pngs, pdf = build(img, board, steps, out_dir, args.lang)
+    md = [f"# {'Стъпки' if args.lang == 'bg' else 'Steps'}\n"]
+    for i, s in enumerate(steps, 1):
+        md.append(f"{i}. **{RULE_TITLES[args.lang][s.rule]}**: {s.text}")
+        print(f"{i:2d}. [{RULE_TITLES[args.lang][s.rule]}] {s.text}")
+    (out_dir / "steps.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+    if any(s.rule == "guess" for s in steps):
+        print("[i] At least one step needed trial and error.")
+    print(f"Saved {len(pngs)} step images, carousel.pdf and steps.md in {out_dir}")
+    if args.show:
+        from PIL import Image
+
+        Image.open(pngs[0]).show()
+    return 0
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(
         prog="queens_solver",
@@ -90,4 +119,7 @@ def main(argv=None) -> int:
     p.add_argument("--out", help="output image path (default: <image>_solved.png)")
     p.add_argument("--show", action="store_true", help="open the result image")
     p.add_argument("--debug", action="store_true", help="print the regions that were read")
+    p.add_argument("--explain", action="store_true",
+                   help="explain the solution step by step: PNG per step + LinkedIn PDF carousel")
+    p.add_argument("--lang", choices=["en", "bg"], default="en", help="language of the explanation")
     return solve_screenshot(p.parse_args(argv))
